@@ -1,123 +1,104 @@
-import type { CSSProperties } from 'react';
+type IconProps = { size?: number };
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-
-type IconProps = { size?: number; style?: CSSProperties };
-
-export function LogoMark({ size = 34, style }: IconProps) {
+export function LogoMark({ size = 36 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 32 32' style={style} aria-hidden='true' focusable='false'>
-      <rect x='1.5' y='1.5' width='29' height='29' rx='9' fill='#f5a524' />
-      <path d='M10 8.5v7.5a6 6 0 0 0 12 0V8.5' fill='none' stroke='#1c1204' strokeWidth='3' strokeLinecap='round' />
-      <circle cx='16' cy='23.5' r='2.6' fill='#1c1204' />
+    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="GripData Foundry logo">
+      <rect x="1.5" y="1.5" width="37" height="37" rx="10" fill="#c2410c" />
+      <path d="M12 13v5a8 8 0 0 0 16 0v-5" stroke="#ffffff" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <rect x="9" y="8" width="5" height="7" rx="2" fill="#ffffff" />
+      <rect x="26" y="8" width="5" height="7" rx="2" fill="#ffffff" />
+      <circle cx="20" cy="27" r="3.4" fill="#ffffff" />
     </svg>
   );
 }
 
-export function IconCheck({ size = 16, style }: IconProps) {
-  return <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'><path {...S} d='M5 12.5l4.5 4.5L19 7' /></svg>;
-}
-
-export function IconX({ size = 16, style }: IconProps) {
-  return <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'><path {...S} d='M6 6l12 12M18 6L6 18' /></svg>;
-}
-
-export function IconPlus({ size = 16, style }: IconProps) {
-  return <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'><path {...S} d='M12 5v14M5 12h14' /></svg>;
-}
-
-export function IconArrowRight({ size = 16, style }: IconProps) {
-  return <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'><path {...S} d='M4 12h15' /><path {...S} d='M13.5 6.5L19 12l-5.5 5.5' /></svg>;
-}
-
-export function IconRig({ size = 16, style }: IconProps) {
+export function IconCheck({ size = 16 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <g {...S}>
-        <rect x='5' y='3' width='14' height='10' rx='2.5' />
-        <circle cx='12' cy='8' r='2.6' />
-        <path d='M9 13v6M15 13v6M9 19H6.5M15 19h2.5' />
-      </g>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
     </svg>
   );
 }
 
-export function IconClipboard({ size = 16, style }: IconProps) {
+export function IconClock({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <g {...S}>
-        <path d='M9 4.5H7.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2H15' />
-        <rect x='9' y='3' width='6' height='3.5' rx='1.2' />
-        <path d='M9 12h6M9 16h4' />
-      </g>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
     </svg>
   );
 }
 
-export function IconShield({ size = 16, style }: IconProps) {
+export function IconGlobe({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <path {...S} d='M12 3l7.5 3v5.6c0 4.6-3.1 7.8-7.5 9.4-4.4-1.6-7.5-4.8-7.5-9.4V6z' />
-      <path {...S} d='M8.8 12l2.2 2.2 4.2-4.4' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
+      <line x1="3" y1="12" x2="21" y2="12" />
     </svg>
   );
 }
 
-export function IconSpark({ size = 16, style }: IconProps) {
+export function IconCube({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <path d='M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z' fill='currentColor' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2 21 7 21 17 12 22 3 17 3 7 Z" />
+      <path d="M3 7 12 12 21 7" />
+      <path d="M12 12 12 22" />
     </svg>
   );
 }
 
-export function IconGlobe({ size = 16, style }: IconProps) {
+export function IconSpark({ size = 18 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <circle {...S} cx='12' cy='12' r='9' />
-      <path {...S} d='M3 12h18' />
-      <ellipse {...S} cx='12' cy='12' rx='4.4' ry='9' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2 L14 9 L21 12 L14 15 L12 22 L10 15 L3 12 L10 9 Z" />
     </svg>
   );
 }
 
-export function IconDepth({ size = 16, style }: IconProps) {
+export function IconLayers({ size = 18 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <path {...S} d='M3 8c3-2.6 6-2.6 9 0s6 2.6 9 0' />
-      <path {...S} d='M3 15c3-2.6 6-2.6 9 0s6 2.6 9 0' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3 21 8 12 13 3 8 Z" />
+      <path d="M3 12 12 17 21 12" />
+      <path d="M3 16 12 21 21 16" />
     </svg>
   );
 }
 
-export function IconClock({ size = 16, style }: IconProps) {
+export function IconShield({ size = 18 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <circle {...S} cx='12' cy='12' r='9' />
-      <path {...S} d='M12 7.5V12l3.2 2' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3 20 6 20 11 C20 17 16 20 12 21 C8 20 4 17 4 11 L4 6 Z" />
+      <polyline points="9 12 11.5 14.5 15.5 10" />
     </svg>
   );
 }
 
-export function IconLayers({ size = 16, style }: IconProps) {
+export function IconArrow({ size = 18 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <path {...S} d='M12 3.5l8.5 4.7L12 12.9 3.5 8.2z' />
-      <path {...S} d='M3.5 12.6L12 17.3l8.5-4.7' />
-      <path {...S} d='M3.5 16.6L12 21.3l8.5-4.7' />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="4" y1="12" x2="19" y2="12" />
+      <polyline points="13 6 19 12 13 18" />
     </svg>
   );
 }
 
-export function IconTruck({ size = 16, style }: IconProps) {
+export function IconPin({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox='0 0 24 24' style={style} aria-hidden='true' focusable='false'>
-      <g {...S}>
-        <path d='M2.5 6.5H14V16H2.5z' />
-        <path d='M14 9.5h4.2L21 12.6V16h-7' />
-        <circle cx='6.8' cy='17.8' r='1.9' />
-        <circle cx='17' cy='17.8' r='1.9' />
-      </g>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 21 C7 15.5 4 12.6 4 9 a8 8 0 0 1 16 0 c0 3.6 -3 6.5 -8 12 Z" />
+      <circle cx="12" cy="9" r="2.6" />
+    </svg>
+  );
+}
+
+export function IconPlay({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 8.5 16 12 10 15.5 Z" />
     </svg>
   );
 }
