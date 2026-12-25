@@ -1,159 +1,301 @@
-export type SeedDemo = {
+export type TaskFamily = {
   id: string;
-  task: string;
-  scene: string;
-  region: string;
-  household: string;
-  durationSec: number;
-  quality: number;
-  depthCoverage: number;
-  calibDriftMm: number;
-  waypoints: number;
-  gripperEvents: number;
-  clutter: 'low' | 'medium' | 'high';
-  lighting: string;
-  amplification: number;
-  formats: string[];
-  consent: string;
+  name: string;
+  blurb: string;
+  avgMin: number;
+  rate: number;
 };
 
-export const TASKS = [
-  'Kitchen counter-clearing',
-  'Dish-to-rack loading',
-  'Pantry stocking',
-  'Drawer organizing',
-  'Sink pre-rinse',
-  'Tabletop bussing',
-];
+export type Region = { id: string; name: string; premium: number; households: number };
 
-export const REGIONS: { name: string; note: string }[] = [
-  { name: 'North America', note: 'US · Canada households' },
-  { name: 'Latin America', note: 'MX · CO · BR' },
-  { name: 'Europe', note: 'PT · PL · DE · UK' },
-  { name: 'South Asia', note: 'IN · BD · PK' },
-  { name: 'East Asia', note: 'JP · KR · SG' },
-  { name: 'Sub-Saharan Africa', note: 'KE · NG · GH' },
-  { name: 'MENA', note: 'AE · EG · TR' },
-];
+export type Format = { id: string; name: string; perSeed: number; setup: number; note: string };
 
-export const FORMATS: { name: string; note: string }[] = [
-  { name: 'LeRobot v2.1', note: 'episodes, stats, videos' },
-  { name: 'OpenX Embodiment', note: 'harmonized RLDS-style' },
-  { name: 'RDT-1B shards', note: 'action chunks + state' },
-  { name: 'Raw UMI HDF5', note: 'wrist pose + gripper' },
-  { name: 'RLDS tfrecords', note: 'step-level streams' },
-];
+export type Demo = {
+  id: string;
+  task: string;
+  title: string;
+  location: string;
+  household: string;
+  durationMin: number;
+  quality: number;
+  calibration: number;
+  splat: boolean;
+  consent: string;
+  objects: string[];
+  channels: string[];
+  flags: string[];
+  hz: number;
+  samples: number;
+};
 
-export const SEED_DEMOS: SeedDemo[] = [
+export const TASK_FAMILIES: TaskFamily[] = [
   {
-    id: 'GF-1042', task: 'Kitchen counter-clearing', scene: 'Galley kitchen · Portland, US', region: 'North America',
-    household: 'H-2214', durationSec: 246, quality: 94, depthCoverage: 98, calibDriftMm: 0.6, waypoints: 1240,
-    gripperEvents: 6, clutter: 'high', lighting: 'mixed daylight', amplification: 91,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment', 'RDT-1B shards', 'Raw UMI HDF5'], consent: 'Household release + CC-BY-SA',
+    id: "counter",
+    name: "Kitchen counter clearing",
+    blurb: "Clear mixed dishware, utensils and produce from cluttered counters into sink, rack and bins.",
+    avgMin: 3.4,
+    rate: 38,
   },
   {
-    id: 'GF-1043', task: 'Kitchen counter-clearing', scene: 'Open-plan kitchen · Lisbon, PT', region: 'Europe',
-    household: 'H-1187', durationSec: 212, quality: 88, depthCoverage: 96, calibDriftMm: 1.1, waypoints: 1080,
-    gripperEvents: 5, clutter: 'medium', lighting: 'warm LED', amplification: 84,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment', 'RLDS tfrecords'], consent: 'Household release + CC-BY-SA',
+    id: "sink",
+    name: "Sink dish loading",
+    blurb: "Sort and rack dirty dishware, scrape leftovers, handle fragile glassware under running water.",
+    avgMin: 4.1,
+    rate: 42,
   },
   {
-    id: 'GF-1044', task: 'Dish-to-rack loading', scene: 'Compact kitchen · Pune, IN', region: 'South Asia',
-    household: 'H-3402', durationSec: 268, quality: 91, depthCoverage: 97, calibDriftMm: 0.8, waypoints: 1310,
-    gripperEvents: 9, clutter: 'high', lighting: 'daylight', amplification: 88,
-    formats: ['LeRobot v2.1', 'RDT-1B shards', 'Raw UMI HDF5'], consent: 'Household release + CC-BY-SA',
+    id: "drawer",
+    name: "Drawer & cabinet organizing",
+    blurb: "Open drawers and cabinets, place utensils and containers in slots, close without slam.",
+    avgMin: 3.8,
+    rate: 40,
   },
   {
-    id: 'GF-1045', task: 'Pantry stocking', scene: 'Pantry closet · Kraków, PL', region: 'Europe',
-    household: 'H-0955', durationSec: 190, quality: 86, depthCoverage: 95, calibDriftMm: 1.4, waypoints: 940,
-    gripperEvents: 7, clutter: 'medium', lighting: 'cool LED', amplification: 79,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment'], consent: 'Household release + research-only',
+    id: "bussing",
+    name: "Table bussing",
+    blurb: "Clear set tables into bus tubs, stack plates, consolidate cups and napkins.",
+    avgMin: 3.0,
+    rate: 36,
   },
   {
-    id: 'GF-1046', task: 'Drawer organizing', scene: 'Workshop drawer · Austin, US', region: 'North America',
-    household: 'H-2760', durationSec: 174, quality: 90, depthCoverage: 99, calibDriftMm: 0.5, waypoints: 860,
-    gripperEvents: 8, clutter: 'low', lighting: 'overhead LED', amplification: 86,
-    formats: ['LeRobot v2.1', 'RDT-1B shards', 'RLDS tfrecords'], consent: 'Household release + CC-BY-SA',
+    id: "laundry",
+    name: "Laundry sort & fold",
+    blurb: "Sort garments by type, fold towels and shirts on flat surfaces, handle deformables.",
+    avgMin: 5.2,
+    rate: 46,
   },
   {
-    id: 'GF-1047', task: 'Sink pre-rinse', scene: 'Kitchen sink · Osaka, JP', region: 'East Asia',
-    household: 'H-4118', durationSec: 233, quality: 89, depthCoverage: 94, calibDriftMm: 1.2, waypoints: 1150,
-    gripperEvents: 11, clutter: 'medium', lighting: 'window light', amplification: 82,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment', 'Raw UMI HDF5'], consent: 'Household release + CC-BY-SA',
-  },
-  {
-    id: 'GF-1048', task: 'Kitchen counter-clearing', scene: 'Studio kitchen · Nairobi, KE', region: 'Sub-Saharan Africa',
-    household: 'H-5033', durationSec: 205, quality: 92, depthCoverage: 96, calibDriftMm: 0.9, waypoints: 1020,
-    gripperEvents: 6, clutter: 'medium', lighting: 'daylight', amplification: 89,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment', 'RDT-1B shards'], consent: 'Household release + CC-BY-SA',
-  },
-  {
-    id: 'GF-1049', task: 'Tabletop bussing', scene: 'Café counter · Bogotá, CO', region: 'Latin America',
-    household: 'H-6421', durationSec: 287, quality: 87, depthCoverage: 93, calibDriftMm: 1.6, waypoints: 1420,
-    gripperEvents: 14, clutter: 'high', lighting: 'mixed', amplification: 81,
-    formats: ['LeRobot v2.1', 'RLDS tfrecords'], consent: 'Venue release + CC-BY-SA',
-  },
-  {
-    id: 'GF-1050', task: 'Pantry stocking', scene: 'Apartment pantry · Seoul, KR', region: 'East Asia',
-    household: 'H-3877', durationSec: 181, quality: 85, depthCoverage: 95, calibDriftMm: 1.3, waypoints: 900,
-    gripperEvents: 6, clutter: 'low', lighting: 'LED strip', amplification: 77,
-    formats: ['LeRobot v2.1', 'OpenX Embodiment'], consent: 'Household release + research-only',
+    id: "pantry",
+    name: "Pantry retrieval",
+    blurb: "Fetch named items from shelves under occlusion, with varied packaging and labels.",
+    avgMin: 2.7,
+    rate: 34,
   },
 ];
 
-export const EVIDENCE = [
-  {
-    tag: 'EgoMimic', stat: '128 vs 74',
-    label: 'Object-in-Bowl score: 2h robot + 1h human demos beat 3h robot-only',
-    body: 'Co-training on human hand data outscored robot-only training, and removing hand data dropped task score by 47%. One hour of human data added more than one hour of robot data — a favorable scaling trend for exactly the seeds this foundry mints.',
-  },
-  {
-    tag: 'RDT-2', stat: '10,000+ hrs',
-    label: 'open UMI-style demos trained a 7B model with zero-shot generalization',
-    body: 'An enhanced embodiment-agnostic UMI assembled a corpus that generalized to unseen objects, scenes, instructions, and even robotic platforms. The recipe works end-to-end.',
-  },
-  {
-    tag: 'Qwen-RobotManip', stat: '15 platforms',
-    label: 'human-to-robot trajectory synthesis across embodiments',
-    body: 'Built from open datasets and human video with no proprietary data — external demo supply is a proven input, and cross-embodiment conversion holds at industrial scale.',
-  },
-  {
-    tag: 'EgoDex', stat: '829 hrs',
-    label: 'precisely-tracked human manipulation from consumer hardware',
-    body: '194 tabletop tasks with paired 3D hand tracking from a headset — evidence that calibration rigor can live in hardware and app rather than on-site professionals.',
-  },
+export const REGIONS: Region[] = [
+  { id: "na", name: "North America", premium: 1.0, households: 2140 },
+  { id: "weu", name: "Western Europe", premium: 1.06, households: 1870 },
+  { id: "eeu", name: "Eastern Europe", premium: 0.94, households: 980 },
+  { id: "sea", name: "Southeast Asia", premium: 0.9, households: 2460 },
+  { id: "sa", name: "South Asia", premium: 0.88, households: 3100 },
+  { id: "latam", name: "Latin America", premium: 0.92, households: 1720 },
+  { id: "mena", name: "MENA", premium: 0.97, households: 860 },
+  { id: "ssa", name: "Sub-Saharan Africa", premium: 0.95, households: 1240 },
+  { id: "ea", name: "East Asia", premium: 1.02, households: 2050 },
 ];
 
-export const LIMITS = [
-  {
-    title: 'We sell seeds, not hours',
-    body: 'Amplification engines (WANDA-style Gaussian-splat reconstruction) multiply each demo. Every rig records RGBD and scene scans so each seed ships as a substrate — and our SLAs are priced on generalization gain per seed, not raw volume.',
-  },
-  {
-    title: '“Embodiment-agnostic” is not gap-free',
-    body: 'HoMMI shows egocentric sensing widens the human-to-robot gap for whole-body tasks. We ship the calibration and hand-eye metadata that policy-side bridging requires — and we do not claim zero-shot transfer to high-precision or high-torque work.',
-  },
-  {
-    title: 'Marginal utility is only partially proven',
-    body: 'EgoMimic’s favorable scaling is measured at the hour scale. Whether the 10,001st hour still beats the 10,000th is untested — so we price for the range the evidence actually covers.',
-  },
+export const FORMATS: Format[] = [
+  { id: "lerobot", name: "LeRobot v2.0", perSeed: 0, setup: 0, note: "Native episodes, stats and videos" },
+  { id: "oxe", name: "Open X-Embodiment", perSeed: 0, setup: 0, note: "Harmonized action columns" },
+  { id: "rdt", name: "RDT-2 action spec", perSeed: 2, setup: 0, note: "Wrist-pose + gripper channels" },
+  { id: "pi0", name: "π0 stack", perSeed: 2.5, setup: 0, note: "Chunked actions, aligned observations" },
+  { id: "urdf", name: "Custom URDF mapping", perSeed: 6, setup: 2500, note: "Per-embodiment retargeting service" },
 ];
 
-export const PIPELINE = [
+export const DEMOS: Demo[] = [
   {
-    n: '01', title: 'Rig kits ship',
-    body: 'Standardized handheld UMI rigs: fixed frame, parallel gripper, calibrated RGBD camera. Rigor is embedded in hardware — no on-site engineers required.',
+    id: "GDF-1042",
+    task: "counter",
+    title: "Clear breakfast counter into sink and rack",
+    location: "Lisbon, PT · studio apartment",
+    household: "2-adult household, gas range, marble counter",
+    durationMin: 3.6,
+    quality: 0.97,
+    calibration: 0.99,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["ceramic plate", "mug", "cutting board", "peach", "olive oil bottle"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["specular cooktop glare handled", "morning side-light"],
+    hz: 30,
+    samples: 6480,
   },
   {
-    n: '02', title: 'Guided capture',
-    body: 'Paid collectors follow in-app task scripts. Scene, lighting, and object diversity are enforced by checklists before a demo counts toward your order.',
+    id: "GDF-1107",
+    task: "counter",
+    title: "Clear cooking prep station after dinner",
+    location: "Oaxaca, MX · family kitchen",
+    household: "5-person multigenerational home, clay cookware",
+    durationMin: 4.2,
+    quality: 0.94,
+    calibration: 0.97,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["comal", "steel pot", "tortilla basket", "sponge", "jar opener"],
+    channels: ["wrist RGBD", "gripper state", "scene scan", "global RGBD"],
+    flags: ["cluttered scene: 14 objects", "open-flame range adjacent"],
+    hz: 30,
+    samples: 7560,
   },
   {
-    n: '03', title: 'QA & curation',
-    body: 'Calibration checks, outlier filtering, clip-level quality scoring, and harmonization of heterogeneous sources into one aligned, cross-embodiment corpus.',
+    id: "GDF-1188",
+    task: "sink",
+    title: "Rack dinner service for four",
+    location: "Osaka, JP · compact condo",
+    household: "1-adult household, induction hob, shallow sink",
+    durationMin: 4.8,
+    quality: 0.98,
+    calibration: 0.99,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["dinner plate", "wine glass", "chopstick rest", "rice bowl", "pan lid"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["fragile glassware", "running-water segment"],
+    hz: 30,
+    samples: 8640,
   },
   {
-    n: '04', title: 'Cross-embodiment delivery',
-    body: 'Wrist-pose trajectories plus gripper state in your training formats, with full calibration metadata for policy-side embodiment bridging.',
+    id: "GDF-1265",
+    task: "sink",
+    title: "Scrape and sort mixed dishware",
+    location: "Lagos, NG · shared flat",
+    household: "4-student flat, single-bowl sink",
+    durationMin: 4.0,
+    quality: 0.92,
+    calibration: 0.96,
+    splat: false,
+    consent: "Household consent + research license on file",
+    objects: ["enamel plate", "steel cup", "leftover container", "spoon"],
+    channels: ["wrist RGBD", "gripper state"],
+    flags: ["low evening light: 280 lux", "depth dropout in one segment — splat withheld"],
+    hz: 30,
+    samples: 7200,
+  },
+  {
+    id: "GDF-1330",
+    task: "drawer",
+    title: "Utensil drawer reset after cooking",
+    location: "Kraków, PL · rental apartment",
+    household: "2-adult household, soft-close drawers",
+    durationMin: 3.5,
+    quality: 0.96,
+    calibration: 0.98,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["utensil set", "foil roll", "spice jar", "kitchen twine"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["occluded drawer interior"],
+    hz: 30,
+    samples: 6300,
+  },
+  {
+    id: "GDF-1402",
+    task: "drawer",
+    title: "Container cabinet organize by size",
+    location: "Bengaluru, IN · multigenerational home",
+    household: "7-person household, steel container set",
+    durationMin: 4.4,
+    quality: 0.95,
+    calibration: 0.97,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["steel tiffin", "plastic container", "lid stack", "copper pot"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["deep shelf reach", "reflective steel surfaces"],
+    hz: 30,
+    samples: 7920,
+  },
+  {
+    id: "GDF-1484",
+    task: "bussing",
+    title: "Clear two-place setting into bus tub",
+    location: "Austin, US · suburban kitchen",
+    household: "family of 4, quartz island",
+    durationMin: 2.9,
+    quality: 0.97,
+    calibration: 0.99,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["plate", "cup", "napkin", "bowl", "tray"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["plate stacking with slip risk"],
+    hz: 30,
+    samples: 5220,
+  },
+  {
+    id: "GDF-1521",
+    task: "bussing",
+    title: "Bus tub consolidation, patio table",
+    location: "Valencia, ES · terrace",
+    household: "3-adult household, outdoor dining set",
+    durationMin: 3.3,
+    quality: 0.93,
+    calibration: 0.96,
+    splat: true,
+    consent: "Household consent + research license on file",
+    objects: ["glass tumbler", "ceramic plate", "olive dish", "cutlery"],
+    channels: ["wrist RGBD", "gripper state", "scene scan", "global RGBD"],
+    flags: ["outdoor scene, light wind", "hard shadows across table"],
+    hz: 30,
+    samples: 5940,
+  },
+  {
+    id: "GDF-1601",
+    task: "laundry",
+    title: "Towel fold and stack by size",
+    location: "Manila, PH · condo",
+    household: "2-adult household, balcony drying rack",
+    durationMin: 5.6,
+    quality: 0.95,
+    calibration: 0.98,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["bath towel", "hand towel", "face cloth", "laundry basket"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["deformable object, multi-step fold"],
+    hz: 30,
+    samples: 10080,
+  },
+  {
+    id: "GDF-1673",
+    task: "laundry",
+    title: "Sort mixed garments by type",
+    location: "Nairobi, KE · family home",
+    household: "5-person household, woven baskets",
+    durationMin: 5.1,
+    quality: 0.91,
+    calibration: 0.95,
+    splat: true,
+    consent: "Household consent + research license on file",
+    objects: ["t-shirt", "jeans", "sock", "school uniform shirt"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["heavily patterned textiles", "overcast natural light"],
+    hz: 30,
+    samples: 9180,
+  },
+  {
+    id: "GDF-1750",
+    task: "pantry",
+    title: "Fetch six occluded pantry items",
+    location: "Cairo, EG · apartment",
+    household: "4-person household, deep pantry shelves",
+    durationMin: 2.8,
+    quality: 0.96,
+    calibration: 0.98,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["canned goods", "cereal box", "pasta bag", "spice tin", "rice sack"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["severe occlusion on rear shelf", "Arabic + English labels"],
+    hz: 30,
+    samples: 5040,
+  },
+  {
+    id: "GDF-1814",
+    task: "pantry",
+    title: "Shelf retrieval, varied packaging",
+    location: "Seoul, KR · officetel",
+    household: "1-adult household, narrow shelving",
+    durationMin: 3.0,
+    quality: 0.94,
+    calibration: 0.97,
+    splat: true,
+    consent: "Household consent + commercial-training license on file",
+    objects: ["ramyun pack", "sealed pouch", "tea box", "condiment bottle"],
+    channels: ["wrist RGBD", "gripper state", "scene scan"],
+    flags: ["cramped workspace", "shrink-wrap specular highlights"],
+    hz: 30,
+    samples: 5400,
   },
 ];
