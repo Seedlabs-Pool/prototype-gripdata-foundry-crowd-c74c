@@ -1,119 +1,176 @@
-export type TaskKey = 'counter' | 'sink' | 'pantry' | 'drawer' | 'bimanual' | 'mobile';
-
-export interface TaskFamily {
-  key: TaskKey;
-  name: string;
-  blurb: string;
-  seedPrice: number;
-  avgSec: number;
-  perHousehold: number;
-  baseGen: number;
-}
-
-export const TASKS: TaskFamily[] = [
-  { key: 'counter', name: 'Kitchen counter-clearing', blurb: 'Clear cluttered counters into cabinets, bins, and sinks', seedPrice: 42, avgSec: 85, perHousehold: 6, baseGen: 62 },
-  { key: 'sink', name: 'Sink loading & rinsing', blurb: 'Scrape, stack, and rack dishes at the sink', seedPrice: 48, avgSec: 110, perHousehold: 5, baseGen: 66 },
-  { key: 'pantry', name: 'Pantry stow & retrieve', blurb: 'Place groceries and dry goods on crowded shelves', seedPrice: 39, avgSec: 75, perHousehold: 7, baseGen: 58 },
-  { key: 'drawer', name: 'Drawer organizing', blurb: 'Sort utensils and small objects into drawers', seedPrice: 44, avgSec: 95, perHousehold: 6, baseGen: 60 },
-  { key: 'bimanual', name: 'Bimanual meal prep', blurb: 'Two-handed cutting, holding, and plating', seedPrice: 65, avgSec: 150, perHousehold: 4, baseGen: 71 },
-  { key: 'mobile', name: 'Mobile whole-home tidy', blurb: 'Long-horizon pick-and-place across rooms', seedPrice: 78, avgSec: 190, perHousehold: 4, baseGen: 74 },
-];
-
-export interface Region {
-  key: string;
-  name: string;
-  fee: number;
-}
-
-export const REGIONS: Region[] = [
-  { key: 'NA', name: 'North America', fee: 0 },
-  { key: 'WE', name: 'Western Europe', fee: 850 },
-  { key: 'LATAM', name: 'Latin America', fee: 950 },
-  { key: 'SA', name: 'South Asia', fee: 1100 },
-  { key: 'EA', name: 'East Asia', fee: 900 },
-  { key: 'SEA', name: 'Southeast Asia', fee: 1000 },
-  { key: 'MENA', name: 'MENA', fee: 1150 },
-  { key: 'SSA', name: 'Sub-Saharan Africa', fee: 1250 },
-];
-
-export interface Format {
-  key: string;
-  name: string;
-  fee: number;
-  note: string;
-}
-
-export const FORMATS: Format[] = [
-  { key: 'lerobot', name: 'LeRobot v2.1', fee: 0, note: 'Hugging Face-native episodes' },
-  { key: 'oxe', name: 'Open X-Embodiment', fee: 450, note: 'TFDS shards, aligned action space' },
-  { key: 'rdt', name: 'RDT-1B / RDT-2 bundle', fee: 450, note: 'Wrist-pose + gripper-state bins' },
-  { key: 'raw', name: 'Raw + calibration bundle', fee: 600, note: 'RGBD, scene scan, extrinsics, sync logs' },
-];
-
-export interface Seed {
+export type Seed = {
   id: string;
-  task: TaskKey;
-  region: string;
-  city: string;
+  task: string;
+  regionKey: string;
+  place: string;
   household: string;
-  lighting: string;
-  objects: string;
-  sec: number;
-  quality: number;
-  residualMm: number;
-  latencyMs: number;
+  durationSec: number;
+  objects: number;
+  qa: number;
+  driftMm: number;
   syncMs: number;
-  depthMm: number;
-  collector: string;
-  amplification: number;
-  contactSegments: number;
-  scan: string;
+  lighting: string;
+  gripper: string;
+  formats: string[];
+  spark: number[];
+  edge?: string;
+};
+
+function mulberry32(a: number) {
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeSpark(seed: number, n = 28): number[] {
+  const rnd = mulberry32(seed);
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    let v = 0.58 + 0.22 * Math.sin(t * Math.PI * 1.6 + (seed % 7));
+    if (t > 0.42 && t < 0.58) v -= 0.34;
+    if (t > 0.72 && t < 0.84) v -= 0.26;
+    v += (rnd() - 0.5) * 0.09;
+    out.push(Math.max(0.05, Math.min(0.95, v)));
+  }
+  return out;
 }
 
 export const SEEDS: Seed[] = [
-  { id: 'GF-4821-K0', task: 'counter', region: 'North America', city: 'Austin', household: 'Family home, 4-person', lighting: 'Daylight, north window', objects: 'ceramic mug, cutting board, mail pile', sec: 82, quality: 94, residualMm: 0.8, latencyMs: 7, syncMs: 1.1, depthMm: 1.2, collector: 'Gold · 312 demos', amplification: 24, contactSegments: 6, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4822-K1', task: 'counter', region: 'South Asia', city: 'Pune', household: 'Compact flat, granite counter', lighting: 'Warm evening, mixed LED', objects: 'steel tiffin, spice jars, cloth', sec: 91, quality: 89, residualMm: 1.1, latencyMs: 8, syncMs: 1.4, depthMm: 1.3, collector: 'Gold · 208 demos', amplification: 21, contactSegments: 7, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4823-S2', task: 'sink', region: 'Western Europe', city: 'Lyon', household: 'Old-town apartment', lighting: 'Daylight + under-cabinet', objects: 'cast-iron pan, wine glasses', sec: 118, quality: 96, residualMm: 0.7, latencyMs: 7, syncMs: 0.9, depthMm: 1.1, collector: 'Platinum · 540 demos', amplification: 27, contactSegments: 9, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4824-P3', task: 'pantry', region: 'Latin America', city: 'Mexico City', household: 'Family home, pantry closet', lighting: 'Single warm bulb', objects: 'bulk grain bags, glass jars', sec: 74, quality: 87, residualMm: 1.3, latencyMs: 9, syncMs: 1.6, depthMm: 1.5, collector: 'Silver · 96 demos', amplification: 19, contactSegments: 5, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4825-D4', task: 'drawer', region: 'East Asia', city: 'Osaka', household: 'Studio apartment', lighting: 'Diffused daylight', objects: 'chopsticks, stationery, cables', sec: 97, quality: 92, residualMm: 0.9, latencyMs: 8, syncMs: 1.2, depthMm: 1.2, collector: 'Gold · 271 demos', amplification: 22, contactSegments: 8, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4826-B5', task: 'bimanual', region: 'Southeast Asia', city: 'Jakarta', household: 'Shared flat, open kitchen', lighting: 'Warm evening', objects: 'melon, knife, bowl, towel', sec: 152, quality: 90, residualMm: 1.0, latencyMs: 8, syncMs: 1.3, depthMm: 1.4, collector: 'Gold · 189 demos', amplification: 26, contactSegments: 12, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4827-M6', task: 'mobile', region: 'North America', city: 'Portland', household: 'Two-story house', lighting: 'Mixed, room to room', objects: 'laundry, toys, mugs', sec: 205, quality: 85, residualMm: 1.6, latencyMs: 9, syncMs: 1.8, depthMm: 1.6, collector: 'Silver · 74 demos', amplification: 18, contactSegments: 10, scan: 'Multi-room scan, splat ready' },
-  { id: 'GF-4828-K7', task: 'counter', region: 'MENA', city: 'Amman', household: 'Extended-family home', lighting: 'Bright afternoon', objects: 'brass tray, teacups, bread', sec: 88, quality: 91, residualMm: 1.0, latencyMs: 8, syncMs: 1.2, depthMm: 1.3, collector: 'Gold · 233 demos', amplification: 23, contactSegments: 6, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4829-S8', task: 'sink', region: 'Sub-Saharan Africa', city: 'Nairobi', household: 'Courtyard home', lighting: 'Open shade, daylight', objects: 'aluminum pots, plastic basins', sec: 126, quality: 88, residualMm: 1.2, latencyMs: 9, syncMs: 1.5, depthMm: 1.5, collector: 'Silver · 118 demos', amplification: 20, contactSegments: 9, scan: 'Gaussian-splat ready' },
-  { id: 'GF-4830-P9', task: 'pantry', region: 'Western Europe', city: 'Lisbon', household: 'Walk-up flat', lighting: 'Late evening, LED', objects: 'pasta boxes, olive oil, tins', sec: 79, quality: 93, residualMm: 0.8, latencyMs: 7, syncMs: 1.0, depthMm: 1.2, collector: 'Gold · 305 demos', amplification: 25, contactSegments: 5, scan: 'Gaussian-splat ready' },
+  {
+    id: 'GD-4821', task: 'Counter → dishwasher', regionKey: 'se', place: 'Lisbon, Portugal',
+    household: 'Studio flat, 1 occupant', durationSec: 222, objects: 11, qa: 94, driftMm: 0.4, syncMs: 0.8,
+    lighting: 'Overhead LED, warm', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec', 'Open X-Embodiment'], spark: makeSpark(4821),
+    edge: 'wet glass, towel occlusion',
+  },
+  {
+    id: 'GD-4822', task: 'Counter → dishwasher', regionKey: 'ea', place: 'Osaka, Japan',
+    household: 'Family home, 4 occupants', durationSec: 268, objects: 14, qa: 97, driftMm: 0.3, syncMs: 0.5,
+    lighting: 'Morning side-light', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4822),
+    edge: 'stacked ceramic bowls',
+  },
+  {
+    id: 'GD-4833', task: 'Sink rinse & rack', regionKey: 'af', place: 'Lagos, Nigeria',
+    household: 'Shared apartment, gas cooker', durationSec: 198, objects: 9, qa: 88, driftMm: 0.9, syncMs: 1.4,
+    lighting: 'Single bulb, low lux', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'HDF5 + JSON sidecar'], spark: makeSpark(4833),
+    edge: 'low-light pass, 41 lux',
+  },
+  {
+    id: 'GD-4847', task: 'Counter → dishwasher', regionKey: 'na', place: 'Austin, USA',
+    household: 'Suburban house, granite island', durationSec: 240, objects: 16, qa: 95, driftMm: 0.4, syncMs: 0.6,
+    lighting: 'Recessed LEDs, bright', gripper: 'GD-Wide 2F · 120mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec', 'Open X-Embodiment'], spark: makeSpark(4847),
+  },
+  {
+    id: 'GD-4851', task: 'Fridge load-out', regionKey: 'ne', place: 'Kraków, Poland',
+    household: 'Pre-war block, narrow counter', durationSec: 205, objects: 8, qa: 92, driftMm: 0.6, syncMs: 0.9,
+    lighting: 'North window, diffuse', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4851),
+    edge: 'cluttered sink, overlapping objects',
+  },
+  {
+    id: 'GD-4862', task: 'Pantry restock', regionKey: 'la', place: 'Bogotá, Colombia',
+    household: 'Sixth-floor apartment', durationSec: 231, objects: 12, qa: 90, driftMm: 0.7, syncMs: 1.1,
+    lighting: 'Mixed daylight', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'Open X-Embodiment'], spark: makeSpark(4862),
+  },
+  {
+    id: 'GD-4870', task: 'Sink rinse & rack', regionKey: 'sa', place: 'Chennai, India',
+    household: 'Joint-family kitchen, steel utensils', durationSec: 254, objects: 18, qa: 93, driftMm: 0.5, syncMs: 0.7,
+    lighting: 'Tube lighting, warm', gripper: 'GD-Soft 2F · 60mm compliant tips',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4870),
+    edge: 'reflective steel dishware',
+  },
+  {
+    id: 'GD-4884', task: 'Counter → dishwasher', regionKey: 'se', place: 'Turin, Italy',
+    household: 'Rental studio, marble top', durationSec: 212, objects: 10, qa: 96, driftMm: 0.3, syncMs: 0.4,
+    lighting: 'Pendant lamp, warm', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec', 'HDF5 + JSON sidecar'], spark: makeSpark(4884),
+  },
+  {
+    id: 'GD-4890', task: 'Bimanual meal prep', regionKey: 'ea', place: 'Seoul, South Korea',
+    household: 'Officetel, induction hub', durationSec: 189, objects: 9, qa: 95, driftMm: 0.4, syncMs: 0.6,
+    lighting: 'Cool LED strip', gripper: 'GD-Soft 2F · 60mm compliant tips',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4890),
+    edge: 'knife-adjacent bimanual coordination',
+  },
+  {
+    id: 'GD-4903', task: 'Counter → dishwasher', regionKey: 'ne', place: 'Manchester, UK',
+    household: 'Terrace house, north light', durationSec: 226, objects: 12, qa: 91, driftMm: 0.6, syncMs: 0.8,
+    lighting: 'Overcast daylight', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'Open X-Embodiment'], spark: makeSpark(4903),
+  },
+  {
+    id: 'GD-4917', task: 'Mobile tidying lap', regionKey: 'af', place: 'Nairobi, Kenya',
+    household: 'Cement counter, charcoal stove', durationSec: 243, objects: 13, qa: 87, driftMm: 1.0, syncMs: 1.6,
+    lighting: 'Open-flame adjacency', gripper: 'GD-Wide 2F · 120mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4917),
+    edge: 'open-flame adjacency, multi-surface lap',
+  },
+  {
+    id: 'GD-4921', task: 'Pantry restock', regionKey: 'la', place: 'Monterrey, Mexico',
+    household: 'Family kitchen, tiled counter', durationSec: 218, objects: 15, qa: 92, driftMm: 0.5, syncMs: 0.9,
+    lighting: 'Afternoon sun, hard', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec'], spark: makeSpark(4921),
+    edge: 'hard shadows, glare',
+  },
+  {
+    id: 'GD-4938', task: 'Fridge load-out', regionKey: 'ea', place: 'Jakarta, Indonesia',
+    household: 'Warung-style home kitchen', durationSec: 262, objects: 17, qa: 89, driftMm: 0.8, syncMs: 1.2,
+    lighting: 'Humid, lens fog risk', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'HDF5 + JSON sidecar'], spark: makeSpark(4938),
+    edge: 'high humidity, lens fogging',
+  },
+  {
+    id: 'GD-4944', task: 'Counter → dishwasher', regionKey: 'me', place: 'Cairo, Egypt',
+    household: 'Balcony-adjacent kitchen', durationSec: 207, objects: 11, qa: 90, driftMm: 0.7, syncMs: 1.0,
+    lighting: 'Hard direct sunlight', gripper: 'GD-Std 2F · 80mm stroke',
+    formats: ['LeRobot v2.1', 'RDT-2 UMI spec', 'Open X-Embodiment'], spark: makeSpark(4944),
+    edge: 'hard sunlight, high dynamic range',
+  },
+];
+
+export const REGIONS = [
+  { id: 'ne', name: 'Northern Europe', collectors: 42 },
+  { id: 'se', name: 'Southern Europe', collectors: 38 },
+  { id: 'na', name: 'North America', collectors: 55 },
+  { id: 'la', name: 'Latin America', collectors: 47 },
+  { id: 'ea', name: 'East Asia', collectors: 51 },
+  { id: 'sa', name: 'South Asia', collectors: 44 },
+  { id: 'af', name: 'Sub-Saharan Africa', collectors: 33 },
+  { id: 'me', name: 'Middle East & N. Africa', collectors: 21 },
+];
+
+export const TASK_FAMILIES = [
+  { id: 'kc', name: 'Kitchen counter-clearing', desc: 'Clear cluttered counters into rack or dishwasher', seedPrice: 86, avgMin: 3.9 },
+  { id: 'sd', name: 'Sink-to-dishwasher cycle', desc: 'Scrape, rinse, and rack a full load', seedPrice: 112, avgMin: 5.4 },
+  { id: 'pr', name: 'Pantry & cabinet restock', desc: 'Unbox, sort, and shelve groceries', seedPrice: 94, avgMin: 4.6 },
+  { id: 'bp', name: 'Bimanual meal prep', desc: 'Two-rig coordinated cutting and assembly', seedPrice: 138, avgMin: 7.2 },
+  { id: 'mt', name: 'Mobile whole-body tidying', desc: 'HoMMI-style multi-surface lap, egocentric + global sensing', seedPrice: 165, avgMin: 9.8 },
+];
+
+export const FORMATS = ['LeRobot v2.1', 'RDT-2 UMI spec', 'Open X-Embodiment', 'HDF5 + JSON sidecar'];
+
+export const PIPELINE_STAGES = [
+  { name: 'Calibration audit', detail: 'Hand-eye extrinsics, AprilTag re-verification, IMU–camera sync', metric: '99.2% of rigs within 0.6mm drift' },
+  { name: 'Protocol compliance', detail: 'Scene, lighting, and object-diversity checklists per clip', metric: '97.8% pass first review' },
+  { name: 'Outlier filtering', detail: 'Trajectory jerk, gripper slip, and occlusion spike detection', metric: '3.1% of clips quarantined' },
+  { name: 'Clip-level QA scoring', detail: 'Success, clarity, and contact quality scored 0–100', metric: 'Mean clip score 91.4' },
+  { name: 'Cross-embodiment harmonization', detail: 'Action-space conversion into your training formats', metric: '15 target embodiments supported' },
 ];
 
 export const EVIDENCE = [
-  { value: '10,000+ hrs', label: 'of open UMI-style demos behind RDT-2’s zero-shot generalization' },
-  { value: '128 vs 74', label: 'EgoMimic: 2h robot + 1h human demos beat 3h robot-only training' },
-  { value: '15 platforms', label: 'human-to-robot conversion demonstrated in Qwen-RobotManip' },
-  { value: '829 hrs', label: 'of precisely tracked consumer-device capture in EgoDex' },
-];
-
-export interface PipeStep {
-  icon: 'rig' | 'checklist' | 'shield' | 'box';
-  title: string;
-  text: string;
-}
-
-export const PIPELINE: PipeStep[] = [
-  { icon: 'rig', title: 'Rig kits ship to collectors', text: 'Standardized handheld rigs — parallel gripper, calibrated RGBD wrist camera, IMU, trigger. A $250-class BOM keeps the whole fleet embodiment-agnostic by construction.' },
-  { icon: 'checklist', title: 'Guided capture, protocol-enforced', text: 'Paid collectors follow in-app task scripts. Scene, lighting, and object-diversity checklists gate every demo; calibration rigor lives in hardware and app, not on-site supervision.' },
-  { icon: 'shield', title: 'QA, scoring, and curation', text: 'Calibration-residual gates, outlier filtering, clip-level quality scoring, and cross-source harmonization — curation run as a first-class engineering pipeline.' },
-  { icon: 'box', title: 'Cross-embodiment delivery', text: 'Episodes land in your training format with hand-eye extrinsics, gripper latency, sync logs, and consent metadata attached to every clip.' },
-];
-
-export const SHIPS_WITH: string[] = [
-  'Wrist-pose trajectory + gripper state — action-ready and embodiment-agnostic',
-  'RGBD streams with calibrated intrinsics and sync logs',
-  'Scene scan per episode — a Gaussian-splat-ready amplification substrate',
-  'Hand-eye extrinsics and gripper-latency calibration bundle',
-  'Protocol checklist record and collector-tier history',
-  'Consent, rights, and provenance metadata per clip',
-];
-
-export const HONESTY: string[] = [
-  'Embodiment-agnostic is not gap-free. We ship the calibration and hand-eye metadata that policy-side bridging needs — and we do not promise zero-shot transfer to high-precision or whole-body tasks.',
-  'Marginal utility is proven at the hour scale, not the 10,000th hour. We price per seed so you can stop ordering when your scaling curve flattens.',
-  'If synthetic amplification ever needs only a handful of seeds per task family, our value shifts to protocol quality, diversity guarantees, rights management, and curation. We are built for that world too.',
+  { stat: '128 vs 74', title: 'Co-training wins', detail: '2h robot + 1h human demos outscored 3h robot-only training on Object-in-Bowl. One hour of hand data beat one hour of robot data.', source: 'EgoMimic' },
+  { stat: '−47%', title: 'Hand data is load-bearing', detail: 'Removing human hand data from co-training dropped task score by 47% in the same study — favorable scaling for exactly the data this foundry mints.', source: 'EgoMimic' },
+  { stat: '10,000+ hrs', title: 'The UMI recipe, proven end-to-end', detail: 'RDT-2 assembled 10k+ hours of embodiment-agnostic open demos; its 7B policy zero-shot generalized to unseen objects, scenes, instructions, and platforms.', source: 'RDT-2' },
+  { stat: '$250 · 15 min', title: 'Rig economics work', detail: 'A $250 standardized rig collected 100 demos in 15 minutes at near-100% success — hardware-embedded rigor can substitute for on-site professionals.', source: 'Twist2' },
+  { stat: '829 hrs', title: 'Crowd precision is possible', detail: 'EgoDex sustained precisely-tracked manipulation across 829 hours and 194 tabletop tasks from a consumer headset with on-device SLAM.', source: 'EgoDex' },
+  { stat: '15 platforms', title: 'Cross-embodiment conversion at scale', detail: 'Qwen-RobotManip converted egocentric human demos into robot trajectories across 15 platforms — built from open and external human data.', source: 'Qwen-RobotManip' },
 ];
