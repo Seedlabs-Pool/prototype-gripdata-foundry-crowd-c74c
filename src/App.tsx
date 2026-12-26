@@ -1,748 +1,366 @@
-import { useMemo, useState } from "react";
-import { DEMOS, FORMATS, PIPELINE, TASKS, TIERS, type Demo, type Task, type TaskId, type Tier } from "./data";
-import { Arrow, Check, Close, Logo } from "./icons";
+import OrderBuilder from './OrderBuilder';
+import SeedBrowser from './SeedBrowser';
+import { Logo, IconRig, IconChecklist, IconShield, IconBox, IconCheck, IconArrow } from './icons';
+import { EVIDENCE, PIPELINE, SHIPS_WITH, HONESTY } from './data';
 
-const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+const CSS = `
+:root{--bg:#0e131a;--panel:#151c25;--panel2:#1b2431;--line:#2a3644;--text:#e9eef5;--muted:#a5b4c6;--accent:#ffb454;--ink:#241703;--teal:#5fd4c4;--good:#7ee2a8;--radius:14px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.logoMark{width:34px;height:34px;flex:none}
+.logoBg{fill:var(--accent)}
+.logoStroke{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.logoDot{fill:var(--ink)}
+.hdr{position:sticky;top:0;z-index:50;background:rgba(14,19,26,0.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hdrInner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1120px;margin:0 auto;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brandName{font-size:17px;font-weight:700;line-height:1.2;letter-spacing:.2px}
+.brandTag{font-size:12.5px;color:var(--muted);line-height:1.3}
+.nav{display:flex;gap:2px;flex-wrap:wrap}
+.navLink{color:var(--muted);text-decoration:none;font-size:14.5px;padding:8px 10px;border-radius:8px}
+.navLink:hover{color:var(--text);background:var(--panel2)}
+@media(max-width:800px){.nav{display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 20px;font-size:15.5px;font-weight:600;min-height:46px;transition:filter .12s ease,transform .12s ease,border-color .12s ease}
+.btnPrimary{background:var(--accent);color:var(--ink)}
+.btnPrimary:hover{filter:brightness(1.07)}
+.btnPrimary:active{transform:translateY(1px)}
+.btnGhost{border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.btnGhost:hover{border-color:var(--accent)}
+.btnBlock{width:100%}
+.btnSm{padding:9px 16px;min-height:40px;font-size:14.5px}
+.btn .icon{width:18px;height:18px}
+.hero{padding:64px 0 52px;background:radial-gradient(900px 460px at 85% -10%,rgba(255,180,84,.09),transparent 60%),var(--bg)}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:44px;align-items:center}
+@media(max-width:900px){.heroGrid{grid-template-columns:1fr;gap:30px}.hero{padding:44px 0 40px}}
+.eyebrow{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 14px}
+.h1{font-size:clamp(30px,5.2vw,46px);line-height:1.08;margin:0 0 18px;letter-spacing:-.5px}
+.lede{font-size:17.5px;color:var(--muted);max-width:580px;margin:0 0 26px}
+.heroCtas{display:flex;gap:12px;flex-wrap:wrap}
+.heroPoints{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;padding:0;margin:26px 0 0}
+.heroPoints li{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14.5px}
+.heroPoints .icon{width:16px;height:16px;color:var(--teal)}
+.heroVisual{display:flex;justify-content:center}
+.heroCap{text-align:center;color:var(--muted);font-size:13px;margin:12px auto 0;max-width:400px}
+.statBand{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
+.statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;padding-top:20px;padding-bottom:20px}
+.stat{padding:6px 14px 6px 0}
+.statValue{font-size:24px;font-weight:700;color:var(--accent);letter-spacing:-.3px}
+.statLabel{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+.section{padding:64px 0;scroll-margin-top:76px}
+.sectionHead{max-width:700px;margin-bottom:34px}
+.h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:0 0 12px;letter-spacing:-.4px}
+.sub{color:var(--muted);font-size:16px;margin:0}
+.pipeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.pipeCard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.pipeTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stepNum{font-size:12.5px;font-weight:700;color:var(--accent);letter-spacing:1.2px}
+.pipeTop .icon{width:26px;height:26px;color:var(--teal)}
+.pipeCard h3{margin:0 0 8px;font-size:17px}
+.pipeCard p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+.builderGrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media(max-width:960px){.builderGrid{grid-template-columns:1fr}}
+.fieldLabel{display:block;font-size:14px;font-weight:700;margin:28px 0 10px}
+.fieldLabel strong{color:var(--accent)}
+.fieldLabel .icon{width:16px;height:16px;color:var(--teal);vertical-align:-3px;margin-right:5px}
+.controls>.fieldLabel:first-child{margin-top:0}
+.taskGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.taskCard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;transition:border-color .12s ease}
+.taskCard:hover{border-color:var(--muted)}
+.taskCard.on{border-color:var(--accent);background:var(--panel2)}
+.taskName{font-weight:700;font-size:15px}
+.taskBlurb{color:var(--muted);font-size:13.5px;line-height:1.45}
+.taskMeta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--teal);margin-top:2px}
+.range{width:100%;accent-color:var(--accent)}
+.rangeHint{font-size:13.5px;color:var(--muted);margin-top:8px}
+.chipRow{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{border-color:var(--muted)}
+.chip.on{border-color:var(--accent);color:var(--accent);background:rgba(255,180,84,.08)}
+.chipFee{font-size:12.5px;color:var(--muted)}
+.chip.on .chipFee{color:var(--accent);opacity:.85}
+.ampPanel{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.ampHead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.ampNote{color:var(--muted);font-size:13.5px;line-height:1.5;max-width:440px;margin:8px 0 0}
+.pill{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;background:rgba(95,212,196,.14);color:var(--teal);border-radius:6px;padding:2px 7px;margin-left:8px}
+.switch{position:relative;width:52px;height:30px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);flex:none;transition:background .15s ease,border-color .15s ease}
+.switch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .15s ease,background .15s ease}
+.switch.on{background:rgba(255,180,84,.25);border-color:var(--accent)}
+.switch.on .knob{transform:translateX(22px);background:var(--accent)}
+.quoteCard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;position:sticky;top:86px}
+@media(max-width:960px){.quoteCard{position:static}}
+.quoteTitle{font-size:18px;font-weight:700;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.quoteRows{padding:14px 0;display:flex;flex-direction:column;gap:9px}
+.qRow{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;color:var(--muted)}
+.qRow span:last-child{color:var(--text);text-align:right}
+.qRow.good span{color:var(--good)}
+.qTotal{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;font-size:15px}
+.qTotal strong{font-size:26px;color:var(--accent);letter-spacing:-.5px}
+.qEff{margin:16px 0;background:var(--panel2);border-radius:10px;padding:14px}
+.qEffNum{font-size:28px;font-weight:700;color:var(--teal);letter-spacing:-.5px}
+.qEffLabel{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}
+.qGenHead{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:7px}
+.qGenHead span:last-child{color:var(--text);font-weight:700}
+.bar{display:block;height:8px;background:var(--panel2);border-radius:999px;overflow:hidden}
+.barFill{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--accent));border-radius:999px}
+.qGenNote{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.qTime{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:16px 0}
+.qTime span{display:inline-flex;align-items:center;gap:7px}
+.qTime .icon{width:16px;height:16px;color:var(--accent)}
+.fine{font-size:12.5px;color:var(--muted);line-height:1.5;margin:12px 0 0}
+.confirm{background:rgba(126,226,168,.1);border:1px solid rgba(126,226,168,.4);color:var(--good);border-radius:10px;padding:14px;font-size:14.5px;line-height:1.5}
+.filterBar{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.filterBar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14.5px;min-height:42px}
+.browserGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:18px}
+@media(max-width:900px){.browserGrid{grid-template-columns:1fr}}
+.seedList{display:flex;flex-direction:column;gap:8px}
+.seedRow{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .12s ease}
+.seedRow:hover{border-color:var(--muted)}
+.seedRow.on{border-color:var(--accent);background:var(--panel2)}
+.seedId{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;color:var(--teal)}
+.seedMain{flex:1 1 170px;min-width:0}
+.seedTask{display:block;font-weight:700;font-size:14.5px}
+.seedMeta{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.badge{font-size:12.5px;font-weight:700;border-radius:7px;padding:3px 8px;flex:none}
+.badge.hi{color:var(--good);background:rgba(126,226,168,.12)}
+.badge.mid{color:var(--accent);background:rgba(255,180,84,.12)}
+.ampTag{color:var(--teal);font-size:13px;font-weight:700;flex:none}
+.detailCard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.detailHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.detailHead h3{margin:0;font-size:17px}
+.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-bottom:4px}
+.metaItem{font-size:12.5px;color:var(--muted)}
+.metaItem strong{display:block;color:var(--text);font-size:14px;font-weight:600;margin-top:2px}
+.qTitle{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:20px 0 10px}
+.qBarRow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qBarRow>span:first-child{flex:0 0 128px;font-size:13.5px;color:var(--muted)}
+.qBarRow .bar{flex:1}
+.qBarRow>span:last-child{flex:none;width:32px;text-align:right;font-size:13px;font-weight:700}
+.traj{width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.segOpen{stroke:#6b7c90;stroke-width:2.2;stroke-linecap:round}
+.segClosed{stroke:var(--accent);stroke-width:2.6;stroke-linecap:round}
+.trajStart{fill:var(--teal)}
+.trajEnd{fill:#ff8a7a}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.kv{background:var(--panel2);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:7px}
+.kvRow{display:flex;justify-content:space-between;gap:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.kvRow span:first-child{color:var(--muted)}
+.kvRow span:last-child{color:var(--text);text-align:right;word-break:break-word}
+.kvRow .pass{color:var(--good)}
+.ampNoteBox{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:rgba(95,212,196,.07);border:1px solid rgba(95,212,196,.3);border-radius:10px;padding:12px 14px}
+.ampNoteBox .icon{width:18px;height:18px;color:var(--teal);margin-top:2px}
+.ampNoteBox p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.ampNoteBox strong{color:var(--teal)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.panel h3{margin:0 0 14px;font-size:18px}
+.checkList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+.checkList li{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14.5px;line-height:1.5}
+.checkList .icon{width:17px;height:17px;color:var(--teal);margin-top:2px}
+.honestList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.honestList li{color:var(--muted);font-size:14.5px;padding-left:14px;border-left:2px solid var(--accent);line-height:1.55}
+.ctaBand{border-top:1px solid var(--line);background:var(--panel);padding:52px 0}
+.ctaInner{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ctaInner .h2{margin-bottom:8px}
+.foot{padding:28px 0 40px}
+.footInner{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.footNote{color:var(--muted);font-size:13px;margin:0}
+.rigSvg{width:100%;max-width:400px;height:auto}
+.rigSvg text{font-size:11px;fill:var(--muted)}
+.rigSvg .lblStrong{fill:var(--teal);font-weight:600}
+.rigSvg .leader{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+.rigSvg .bodyFill{fill:var(--panel2);stroke:var(--line);stroke-width:1.5}
+.rigSvg .accentStroke{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round}
+.rigSvg .lens{fill:var(--panel);stroke:var(--accent);stroke-width:2}
+.rigSvg .fov{stroke:var(--teal);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+.rigSvg .scene{fill:none;stroke:var(--muted);stroke-width:1.5}
+`;
 
-const NAV: [string, string][] = [
-  ["Configure", "#configure"],
-  ["Library", "#library"],
-  ["Pipeline", "#pipeline"],
-  ["Limits", "#limits"],
-];
-
-const STEPS: [string, string][] = [
-  ["Ship rigs", "Handheld UMI rigs with calibrated RGBD go to vetted collectors worldwide."],
-  ["Enforce protocol", "In-app checklists lock scene, lighting, and object diversity per clip."],
-  ["QA and deliver", "Calibration checks, clip scoring, and cross-embodiment conversion."],
-];
-
-const overlay: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(16,23,32,0.55)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 20,
-  zIndex: 60,
-};
-
-function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "7px 0", fontSize: 15 }}>
-      <span style={{ color: "#5B6472" }}>{k}</span>
-      <span style={{ fontWeight: strong ? 700 : 600, color: strong ? "#171B22" : "#3D4654", textAlign: "right" }}>{v}</span>
-    </div>
-  );
+function scrollTo(id: string) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function QualityBar({ q }: { q: number }) {
-  return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#5B6472", marginBottom: 4 }}>
-        <span>Clip quality</span>
-        <span style={{ fontWeight: 700, color: q >= 80 ? "#0F7A4F" : "#B45309" }}>{q} / 100</span>
-      </div>
-      <div style={{ height: 6, borderRadius: 3, background: "#EDEAE2", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${q}%`, borderRadius: 3, background: q >= 80 ? "#0F7A4F" : "#B45309" }} />
-      </div>
-    </div>
-  );
-}
-
-function Thumb({ d }: { d: Demo }) {
-  const objs = Array.from({ length: Math.min(d.objects, 6) }, (_, i) => i);
-  return (
-    <svg viewBox="0 0 240 132" style={{ display: "block", width: "100%" }} role="img" aria-label={`Scene preview for ${d.title}`}>
-      <rect width="240" height="132" fill={`hsl(${d.hue} 26% 91%)`} />
-      <rect y="88" width="240" height="44" fill={`hsl(${d.hue} 16% 76%)`} />
-      <rect y="84" width="240" height="6" fill={`hsl(${d.hue} 14% 66%)`} />
-      {objs.map((i) => (
-        <circle key={i} cx={26 + i * 38} cy={80 - (i % 3) * 4} r={8 + (i % 3) * 3} fill={`hsl(${(d.hue + i * 14) % 360} 42% 58%)`} />
-      ))}
-      <rect x="196" y="62" width="18" height="22" rx="4" fill={`hsl(${(d.hue + 40) % 360} 38% 52%)`} />
-      <polyline
-        points="18,26 52,40 84,34 118,52 150,46 184,62 214,54"
-        fill="none"
-        stroke="#C2410C"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.9"
-      />
-      <circle cx="214" cy="54" r="4" fill="#C2410C" />
-    </svg>
-  );
-}
-
-function TrajChart({ spark }: { spark: number[] }) {
-  const w = 320;
-  const h = 120;
-  const pad = 10;
-  const min = Math.min(...spark);
-  const max = Math.max(...spark);
-  const pts = spark.map((v, i) => [
-    pad + (i / (spark.length - 1)) * (w - pad * 2),
-    h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2),
-  ]);
-  const line = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} style={{ display: "block", width: "100%" }} role="img" aria-label="Wrist-pose trajectory, normalized">
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={pad} x2={w - pad} y1={pad + f * (h - pad * 2)} y2={pad + f * (h - pad * 2)} stroke="#EDEAE2" strokeWidth="1" />
-      ))}
-      <polyline points={line} fill="none" stroke="#C2410C" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {pts.map((p, i) => (
-        <circle key={i} cx={p[0]} cy={p[1]} r={2.4} fill="#C2410C" />
-      ))}
-    </svg>
-  );
+function stepIcon(key: string) {
+  if (key === 'rig') return <IconRig />;
+  if (key === 'checklist') return <IconChecklist />;
+  if (key === 'shield') return <IconShield />;
+  return <IconBox />;
 }
 
 function RigDiagram() {
   return (
-    <svg viewBox="0 0 280 210" style={{ display: "block", width: "100%" }} role="img" aria-label="Handheld UMI capture rig schematic">
-      <path d="M140 62 L58 188 L222 188 Z" fill="#C2410C" opacity="0.06" />
-      <path d="M140 62 L58 188 M140 62 L222 188" fill="none" stroke="#C2410C" strokeDasharray="4 5" strokeWidth="1.5" opacity="0.5" />
-      <rect x="112" y="8" width="56" height="32" rx="7" fill="#171B22" />
-      <rect x="118" y="14" width="44" height="20" rx="3" fill="#3D4654" />
-      <rect x="132" y="40" width="16" height="52" rx="7" fill="#E4E1D8" stroke="#C9C4B7" />
-      <path d="M118 92 L118 120 M162 92 L162 120" stroke="#9AA3B0" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="140" cy="62" r="7" fill="#C2410C" />
-      <rect x="112" y="118" width="56" height="12" rx="4" fill="#171B22" />
-      <rect x="116" y="130" width="9" height="34" rx="4" fill="#3D4654" />
-      <rect x="155" y="130" width="9" height="34" rx="4" fill="#3D4654" />
-      <circle cx="140" cy="151" r="10" fill="#C2410C" opacity="0.85" />
-      <line x1="40" y1="188" x2="240" y2="188" stroke="#C9C4B7" strokeWidth="2" />
-      {[60, 100, 140, 180, 220].map((x) => (
-        <circle key={x} cx={x} cy={198} r="2" fill="#9AA3B0" opacity="0.5" />
-      ))}
-    </svg>
-  );
-}
-
-function AmplifyDiagram() {
-  return (
-    <svg viewBox="0 0 320 150" style={{ display: "block", width: "100%" }} role="img" aria-label="One seed amplified into many trajectories">
-      <circle cx="34" cy="70" r="17" fill="#FDEEE3" stroke="#C2410C" strokeWidth="2" />
-      <path d="M28 63v6a6 6 0 0 0 12 0v-6" fill="none" stroke="#C2410C" strokeWidth="2" strokeLinecap="round" />
-      <path d="M56 70h34" stroke="#9AA3B0" strokeWidth="2" strokeDasharray="3 4" />
-      <rect x="96" y="42" width="106" height="56" rx="12" fill="#171B22" />
-      <text x="149" y="66" textAnchor="middle" fill="#E9EBEF" fontSize="11" fontWeight="600">Gaussian-splat</text>
-      <text x="149" y="82" textAnchor="middle" fill="#9AA3B0" fontSize="10">world reconstruction</text>
-      <path d="M208 70h32" stroke="#9AA3B0" strokeWidth="2" strokeDasharray="3 4" />
-      {[42, 70, 98].map((y, i) => (
-        <polyline
-          key={y}
-          points={`250,${y} 268,${y - 12} 286,${y + 4} 306,${y - 8}`}
-          fill="none"
-          stroke="#C2410C"
-          strokeWidth="2"
-          opacity={0.95 - i * 0.18}
-          strokeLinecap="round"
-        />
-      ))}
-      <text x="34" y="108" textAnchor="middle" fontSize="10" fill="#5B6472">1 seed</text>
-      <text x="278" y="128" textAnchor="middle" fontSize="10" fill="#5B6472">N trajectories</text>
+    <svg className='rigSvg' viewBox='0 0 360 320' role='img' aria-label='Diagram of the GripData handheld capture rig: a calibrated RGBD camera on a handle above a standardized parallel gripper, imaging a kitchen counter scene'>
+      <polygon points='180,52 62,268 298,268' fill='rgba(95,212,196,0.05)' />
+      <line x1='180' y1='52' x2='62' y2='268' className='fov' />
+      <line x1='180' y1='52' x2='298' y2='268' className='fov' />
+      <rect x='138' y='12' width='84' height='34' rx='9' className='bodyFill' />
+      <circle cx='180' cy='29' r='8' className='lens' />
+      <rect x='168' y='46' width='24' height='106' rx='10' className='bodyFill' />
+      <rect x='192' y='98' width='13' height='24' rx='5' className='accentStroke' />
+      <rect x='154' y='152' width='52' height='16' rx='6' className='bodyFill' />
+      <path d='M164 168v28a8 8 0 0 0 8 8h8' className='accentStroke' />
+      <path d='M196 168v28a8 8 0 0 1-8 8h-8' className='accentStroke' />
+      <line x1='40' y1='268' x2='320' y2='268' className='scene' strokeWidth='2' />
+      <rect x='84' y='240' width='26' height='28' rx='5' className='scene' />
+      <path d='M110 246a9 9 0 0 1 0 16' className='scene' />
+      <ellipse cx='212' cy='262' rx='30' ry='7' className='scene' />
+      <rect x='258' y='230' width='22' height='38' rx='5' className='scene' />
+      <line x1='256' y1='236' x2='282' y2='236' className='scene' />
+      <text x='14' y='34'>calibrated RGBD + IMU</text>
+      <line x1='134' y1='30' x2='150' y2='22' className='leader' />
+      <text x='246' y='92'>wrist pose @ 90 Hz</text>
+      <line x1='242' y1='88' x2='194' y2='88' className='leader' />
+      <text x='246' y='132'>trigger = episode</text>
+      <line x1='242' y1='128' x2='208' y2='112' className='leader' />
+      <text x='246' y='196'>parallel gripper</text>
+      <line x1='242' y1='192' x2='200' y2='188' className='leader' />
+      <text x='30' y='170' className='lblStrong'>RGBD depth cone</text>
+      <text x='14' y='304'>Gaussian-splat ready scene scan</text>
+      <line x1='96' y1='296' x2='120' y2='272' className='leader' />
     </svg>
   );
 }
 
 export default function App() {
-  const [task, setTask] = useState<TaskId>("counter");
-  const [seeds, setSeeds] = useState(500);
-  const [tierId, setTierId] = useState("diverse");
-  const [formats, setFormats] = useState<string[]>(["lerobot", "umi"]);
-  const [filter, setFilter] = useState<TaskId | "all">("all");
-  const [openDemo, setOpenDemo] = useState<Demo | null>(null);
-  const [quoteOpen, setQuoteOpen] = useState(false);
-
-  const t: Task = TASKS.find((x) => x.id === task) as Task;
-  const tier: Tier = TIERS.find((x) => x.id === tierId) as Tier;
-  const formatFees = FORMATS.filter((f) => formats.includes(f.id)).reduce((s, f) => s + f.fee, 0);
-  const price = seeds * t.seedPrice * tier.multiplier + formatFees;
-  const days = Math.max(3, Math.ceil(seeds / tier.throughput));
-  const hours = seeds * t.hoursPerSeed;
-  const amplified = Math.round(seeds * t.amp * tier.ampBonus);
-
-  const visible = useMemo(
-    () => (filter === "all" ? DEMOS : DEMOS.filter((d) => d.task === filter)),
-    [filter]
-  );
-
-  const filters: { id: TaskId | "all"; label: string }[] = [
-    { id: "all", label: "All seeds" },
-    ...TASKS.map((x) => ({ id: x.id as TaskId | "all", label: x.name })),
-  ];
-
-  const toggleFormat = (id: string) =>
-    setFormats((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
-
   return (
     <div>
-      <style>{`
-        *{box-sizing:border-box}
-        html,body{margin:0}
-        body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#F6F5F1;color:#171B22;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
-        .wrap{max-width:1120px;margin:0 auto;padding-left:20px;padding-right:20px}
-        .card{background:#fff;border:1px solid #E4E1D8;border-radius:16px}
-        .eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#C2410C}
-        h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:12px 0 16px;letter-spacing:-0.02em}
-        h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:10px 0 12px;letter-spacing:-0.01em}
-        h3{font-size:18px;margin:0 0 8px}
-        p{margin:0 0 12px}
-        .btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;font-weight:600;font-size:16px;padding:13px 22px;cursor:pointer;border:1px solid transparent;text-decoration:none;font-family:inherit}
-        .btnPrimary{background:#C2410C;color:#fff}
-        .btnPrimary:hover{background:#A63A08}
-        .btnGhost{background:#fff;color:#171B22;border-color:#D8D4C9}
-        .btnGhost:hover{border-color:#C2410C;color:#C2410C}
-        .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #E4E1D8;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;color:#3D4654}
-        .chipOn{background:#171B22;color:#fff;border-color:#171B22}
-        input[type=range]{width:100%;accent-color:#C2410C}
-        .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-        @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-        .rec{animation:blink 1.4s ease-in-out infinite}
-        .heroGrid{display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center}
-        .twoCol{display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:start}
-        .configGrid{display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:start}
-        @media(max-width:880px){.heroGrid{grid-template-columns:1fr}.twoCol{grid-template-columns:1fr}}
-        @media(max-width:600px){.configGrid{grid-template-columns:1fr}.configGrid>aside{position:static}}
-        .demoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
-        fieldset{border:0;padding:0;margin:0;min-width:0}
-        legend{padding:0;font-weight:600;font-size:15px}
-      `}</style>
-
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 30,
-          background: "rgba(246,245,241,0.94)",
-          borderBottom: "1px solid #E4E1D8",
-        }}
-      >
-        <div className="wrap" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, flexWrap: "wrap", paddingTop: 8, paddingBottom: 8 }}>
-          <Logo />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.2 }}>GripData Foundry</div>
-            <div style={{ fontSize: 13, color: "#5B6472", lineHeight: 1.3 }}>Demonstration data, minted to spec</div>
+      <style>{CSS}</style>
+      <header className='hdr'>
+        <div className='hdrInner'>
+          <div className='brand'>
+            <Logo />
+            <div>
+              <div className='brandName'>GripData Foundry</div>
+              <div className='brandTag'>Demonstration data foundry for robot foundation models</div>
+            </div>
           </div>
-          <nav style={{ marginLeft: "auto", display: "flex", gap: 20, flexWrap: "wrap" }} aria-label="Sections">
-            {NAV.map(([label, href]) => (
-              <a key={href} href={href} style={{ fontSize: 15, color: "#3D4654", textDecoration: "none" }}>
-                {label}
-              </a>
-            ))}
+          <nav className='nav' aria-label='Sections'>
+            <a className='navLink' href='#how'>Pipeline</a>
+            <a className='navLink' href='#configure'>Configure</a>
+            <a className='navLink' href='#seeds'>Seed browser</a>
+            <a className='navLink' href='#evidence'>Evidence</a>
           </nav>
+          <button type='button' className='btn btnPrimary btnSm' onClick={() => scrollTo('configure')}>Configure order</button>
         </div>
       </header>
 
-      <section className="wrap" style={{ paddingTop: 56, paddingBottom: 40 }}>
-        <div className="heroGrid">
-          <div>
-            <div className="eyebrow">Demonstration data foundry</div>
-            <h1>Seed demos from real kitchens, ready to co-train.</h1>
-            <p style={{ fontSize: 18, color: "#3D4654", maxWidth: 520 }}>
-              GripData Foundry ships curated, RGBD-captured demonstration seeds from diverse households
-              worldwide — in cross-embodiment formats your VLA trains on today, and amplifies tomorrow.
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
-              <a className="btn btnPrimary" href="#configure" data-cta="configure-seed-order">
-                Configure a seed order <Arrow />
-              </a>
-              <a className="btn btnGhost" href="#library">
-                Browse the demo library
-              </a>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 24 }}>
-              <span className="chip">1,240 vetted collectors · 34 regions</span>
-              <span className="chip">RGBD + calibration sidecar on every seed</span>
-              <span className="chip">LeRobot · OXE · RDT delivery</span>
-            </div>
-          </div>
-
-          <div className="card" style={{ padding: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <span className="rec" style={{ width: 9, height: 9, borderRadius: 999, background: "#C2410C", display: "inline-block" }} />
-              <span style={{ fontWeight: 700, fontSize: 15 }}>Rig session — live capture</span>
-              <span style={{ marginLeft: "auto", fontSize: 13, color: "#5B6472" }}>GD-2 rig · v4 firmware</span>
-            </div>
-            <RigDiagram />
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-              {[
-                "Scene diversity: 4 object sets present",
-                "Lighting: 480 lux, diffuse — in band",
-                "Calibration: hand-eye re-verified this session",
-              ].map((line) => (
-                <div key={line} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14.5, color: "#3D4654" }}>
-                  <span style={{ color: "#0F7A4F", display: "inline-flex" }}><Check /></span>
-                  {line}
-                </div>
-              ))}
-            </div>
-            <div className="mono" style={{ marginTop: 12, fontSize: 13, color: "#2D343F", background: "#F6F5F1", borderRadius: 10, padding: "8px 10px" }}>
-              wrist pose 60 Hz · depth 30 Hz · gripper state 120 Hz
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 16, marginTop: 40 }}>
-          {STEPS.map(([title, body], i) => (
-            <div key={title} className="card" style={{ padding: 16, display: "flex", gap: 12 }}>
-              <div
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 8,
-                  background: "#FDEEE3",
-                  color: "#C2410C",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: 700,
-                  fontSize: 14,
-                  flexShrink: 0,
-                }}
-              >
-                {i + 1}
+      <main>
+        <section className='hero'>
+          <div className='wrap heroGrid'>
+            <div>
+              <p className='eyebrow'>Robotics AI data services · UMI-class rigs</p>
+              <h1 className='h1'>Real-world robot demo seeds, ordered like compute.</h1>
+              <p className='lede'>GripData Foundry crowdsources demonstrations on standardized handheld rigs — RGBD, scene scans, and embodiment-agnostic wrist-pose actions from diverse global households — curated, calibrated, and delivered ready to co-train. Every seed is built to multiply through synthetic amplification.</p>
+              <div className='heroCtas'>
+                <button type='button' className='btn btnPrimary' data-cta onClick={() => scrollTo('configure')}>Configure a data order <IconArrow /></button>
+                <button type='button' className='btn btnGhost' onClick={() => scrollTo('seeds')}>Browse sample seeds</button>
               </div>
+              <ul className='heroPoints'>
+                <li><IconCheck /> Wrist-pose + gripper state, embodiment-agnostic</li>
+                <li><IconCheck /> RGBD and scene scan in every episode</li>
+                <li><IconCheck /> LeRobot · Open X-Embodiment · RDT formats</li>
+              </ul>
+            </div>
+            <div className='heroVisual'>
               <div>
-                <div style={{ fontWeight: 600 }}>{title}</div>
-                <div style={{ fontSize: 14, color: "#5B6472" }}>{body}</div>
+                <RigDiagram />
+                <p className='heroCap'>The foundry rig — a $250-class bill of materials, embodiment-agnostic by construction.</p>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="configure" className="wrap" style={{ paddingTop: 64, paddingBottom: 64 }}>
-        <div className="eyebrow">Configure</div>
-        <h2>Order seed demos like you order compute</h2>
-        <p style={{ maxWidth: 660, color: "#5B6472", fontSize: 16.5 }}>
-          Pick a task family, a diversity tier, and your training formats. Every seed ships RGBD, scene
-          context, and calibration metadata — co-train it directly EgoMimic-style, then multiply it in your
-          WANDA-style engine.
-        </p>
-
-        <div className="configGrid" style={{ marginTop: 28 }}>
-          <div className="card" style={{ padding: 24 }}>
-            <fieldset>
-              <legend>Task family</legend>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(215px,1fr))", gap: 10, marginTop: 10 }}>
-                {TASKS.map((x) => (
-                  <label
-                    key={x.id}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "flex-start",
-                      border: `1px solid ${task === x.id ? "#C2410C" : "#E4E1D8"}`,
-                      borderRadius: 12,
-                      padding: 12,
-                      cursor: "pointer",
-                      background: task === x.id ? "#FDEEE3" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="task"
-                      checked={task === x.id}
-                      onChange={() => setTask(x.id)}
-                      style={{ marginTop: 3, accentColor: "#C2410C" }}
-                    />
-                    <span>
-                      <span style={{ display: "block", fontWeight: 600 }}>{x.name}</span>
-                      <span style={{ display: "block", fontSize: 13.5, color: "#5B6472" }}>{x.blurb}</span>
-                      <span style={{ display: "block", fontSize: 13, color: "#8A5A3B", marginTop: 4 }}>
-                        {money(x.seedPrice)} / seed · {x.amp}× typical amplification
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <div style={{ marginTop: 26 }}>
-              <label htmlFor="seeds" style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, fontSize: 15 }}>
-                <span>Seed demonstrations</span>
-                <span style={{ color: "#C2410C" }}>{seeds.toLocaleString("en-US")}</span>
-              </label>
-              <input
-                id="seeds"
-                type="range"
-                min={50}
-                max={2000}
-                step={25}
-                value={seeds}
-                onChange={(e) => setSeeds(Number(e.target.value))}
-                style={{ marginTop: 10 }}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#5B6472" }}>
-                <span>50</span>
-                <span>2,000</span>
-              </div>
-            </div>
-
-            <fieldset style={{ marginTop: 22 }}>
-              <legend>Scene diversity tier</legend>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(215px,1fr))", gap: 10, marginTop: 10 }}>
-                {TIERS.map((x) => (
-                  <label
-                    key={x.id}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "flex-start",
-                      border: `1px solid ${tierId === x.id ? "#C2410C" : "#E4E1D8"}`,
-                      borderRadius: 12,
-                      padding: 12,
-                      cursor: "pointer",
-                      background: tierId === x.id ? "#FDEEE3" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="tier"
-                      checked={tierId === x.id}
-                      onChange={() => setTierId(x.id)}
-                      style={{ marginTop: 3, accentColor: "#C2410C" }}
-                    />
-                    <span>
-                      <span style={{ display: "block", fontWeight: 600 }}>
-                        {x.name} <span style={{ fontWeight: 500, color: "#8A5A3B", fontSize: 13 }}>({x.multiplier}× seed price)</span>
-                      </span>
-                      <span style={{ display: "block", fontSize: 13.5, color: "#5B6472" }}>{x.note}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset style={{ marginTop: 22 }}>
-              <legend>Delivery formats</legend>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(215px,1fr))", gap: 10, marginTop: 10 }}>
-                {FORMATS.map((f) => (
-                  <label
-                    key={f.id}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "flex-start",
-                      border: `1px solid ${formats.includes(f.id) ? "#C2410C" : "#E4E1D8"}`,
-                      borderRadius: 12,
-                      padding: 12,
-                      cursor: "pointer",
-                      background: formats.includes(f.id) ? "#FDEEE3" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formats.includes(f.id)}
-                      onChange={() => toggleFormat(f.id)}
-                      style={{ marginTop: 3, accentColor: "#C2410C" }}
-                    />
-                    <span>
-                      <span style={{ display: "block", fontWeight: 600 }}>
-                        {f.name}{" "}
-                        <span style={{ fontWeight: 500, fontSize: 13, color: "#8A5A3B" }}>
-                          {f.fee === 0 ? "included" : "+" + money(f.fee)}
-                        </span>
-                      </span>
-                      <span style={{ display: "block", fontSize: 13.5, color: "#5B6472" }}>{f.note}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
           </div>
+        </section>
 
-          <aside className="card" style={{ padding: 24, position: "sticky", top: 84 }}>
-            <div className="eyebrow" style={{ fontSize: 11 }}>Live quote</div>
-            <h3 style={{ fontSize: 20, marginTop: 6 }}>{t.name} — {tier.name} tier</h3>
-            <div style={{ borderTop: "1px solid #E4E1D8", margin: "6px 0" }} />
-            <Row k="Seed demonstrations" v={seeds.toLocaleString("en-US")} />
-            <Row k="Est. raw footage" v={`${hours.toFixed(0)} h`} />
-            <Row k="Households / regions" v={`~${tier.households} / ${tier.regions}`} />
-            <Row k="Collection window" v={`${days} days`} />
-            <Row k="Amplified trajectories (est.)" v={amplified.toLocaleString("en-US")} />
-            <div style={{ borderTop: "1px solid #E4E1D8", margin: "8px 0" }} />
-            <Row k="Total" v={money(price)} strong />
-            <div style={{ fontSize: 13.5, color: "#5B6472", marginTop: 4 }}>
-              ≈ {money(price / seeds)} per seed. Priced per seed, not per hour — generalization-gain-per-seed
-              is the metric we underwrite.
-            </div>
-            <button
-              className="btn btnPrimary"
-              data-cta="request-quote"
-              onClick={() => setQuoteOpen(true)}
-              style={{ width: "100%", justifyContent: "center", marginTop: 16 }}
-            >
-              Request this quote <Arrow />
-            </button>
-          </aside>
-        </div>
-      </section>
-
-      <section id="library" className="wrap" style={{ paddingBottom: 64 }}>
-        <div className="eyebrow">Library</div>
-        <h2>Sample seeds from recent batches</h2>
-        <p style={{ maxWidth: 640, color: "#5B6472" }}>
-          Every delivered seed looks like this: scene, collector, clip-level quality, and the calibration
-          metadata your pipeline needs. Open any card for the full record.
-        </p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "18px 0 22px" }}>
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              className={`chip ${filter === f.id ? "chipOn" : ""}`}
-              style={{ cursor: "pointer", fontFamily: "inherit" }}
-              onClick={() => setFilter(f.id)}
-              aria-pressed={filter === f.id}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <div className="demoGrid">
-          {visible.map((d) => (
-            <button
-              key={d.id}
-              className="card"
-              onClick={() => setOpenDemo(d)}
-              style={{
-                padding: 0,
-                textAlign: "left",
-                cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-                fontFamily: "inherit",
-                color: "inherit",
-              }}
-            >
-              <Thumb d={d} />
-              <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 15 }}>{d.title}</div>
-                <div style={{ fontSize: 13.5, color: "#5B6472", display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <span>{d.region}</span>
-                  <span>{Math.floor(d.durationSec / 60)}m {d.durationSec % 60}s</span>
-                  <span>{d.objects} objects</span>
-                </div>
-                <div style={{ marginTop: "auto" }}>
-                  <QualityBar q={d.quality} />
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section id="pipeline" className="wrap" style={{ paddingBottom: 64 }}>
-        <div className="eyebrow">Pipeline</div>
-        <h2>Curation is the product</h2>
-        <p style={{ maxWidth: 640, color: "#5B6472" }}>
-          Heterogeneous household data only helps a foundation model if it is harmonized. The foundry
-          industrializes that as a service — calibration, filtering, scoring, conversion, and rights.
-        </p>
-        <div className="twoCol" style={{ marginTop: 28 }}>
-          <div className="card" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 18 }}>
-            {PIPELINE.map((s, i) => (
-              <div key={s.name} style={{ display: "flex", gap: 14 }}>
-                <div
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 8,
-                    background: "#FDEEE3",
-                    color: "#C2410C",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 700,
-                    fontSize: 14,
-                    flexShrink: 0,
-                  }}
-                >
-                  {i + 1}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                    <span>{s.name}</span>
-                    <span style={{ color: "#0F7A4F", fontWeight: 700, fontSize: 13 }}>{s.pass}% pass</span>
-                  </div>
-                  <div style={{ fontSize: 14, color: "#5B6472" }}>{s.detail}</div>
-                  <div style={{ height: 6, borderRadius: 3, background: "#EDEAE2", overflow: "hidden", marginTop: 6 }}>
-                    <div style={{ height: "100%", width: `${s.pass}%`, borderRadius: 3, background: "#0F7A4F" }} />
-                  </div>
-                </div>
+        <section id='evidence' className='statBand'>
+          <div className='wrap statGrid'>
+            {EVIDENCE.map(e => (
+              <div className='stat' key={e.value}>
+                <div className='statValue'>{e.value}</div>
+                <div className='statLabel'>{e.label}</div>
               </div>
             ))}
           </div>
-          <aside className="card" style={{ padding: 24 }}>
-            <h3>Every seed is an amplifiable substrate</h3>
-            <AmplifyDiagram />
-            <p style={{ fontSize: 14.5, color: "#3D4654" }}>
-              Rigs capture RGBD and scene context, so each demo reconstructs into a Gaussian-splat world
-              your engine can rearrange and expand — WANDA-style, without further human collection. We
-              sell the seeds; you run the multiplier.
-            </p>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
-              <span className="chip">9–22× typical amplification</span>
-              <span className="chip">Real contact dynamics as grounding</span>
-            </div>
-          </aside>
-        </div>
-      </section>
+        </section>
 
-      <section id="limits" className="wrap" style={{ paddingBottom: 72 }}>
-        <div className="eyebrow">Honest limits</div>
-        <h2>What we don't claim</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16, marginTop: 20 }}>
-          {[
-            [
-              "Not zero-shot to high-precision tasks",
-              "Adding egocentric sensing widens the human-to-robot gap. We ship the calibration and hand-eye metadata that bridging needs — not zero-shot promises.",
-            ],
-            [
-              "Marginal utility past 10k hours is untested",
-              "Favorable human-data scaling is measured at the hour scale. Pricing per seed means you never buy volume for its own sake.",
-            ],
-            [
-              "If amplification needs only a handful of seeds",
-              "Our moat shifts to protocol quality, diversity guarantees, rights and consent management, and curation — and we are built for that world.",
-            ],
-          ].map(([title, body]) => (
-            <div key={title} className="card" style={{ padding: 20 }}>
-              <h3>{title}</h3>
-              <p style={{ fontSize: 14.5, color: "#5B6472", margin: 0 }}>{body}</p>
+        <section id='how' className='section'>
+          <div className='wrap'>
+            <div className='sectionHead'>
+              <p className='eyebrow'>The pipeline</p>
+              <h2 className='h2'>From rig kit to training-ready episodes</h2>
+              <p className='sub'>Three pieces sold as one product: capture hardware, protocol-enforced collection, and a QA-to-delivery pipeline that industrializes curation as a service.</p>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className='pipeGrid'>
+              {PIPELINE.map((p, i) => (
+                <article className='pipeCard' key={p.title}>
+                  <div className='pipeTop'>
+                    <span className='stepNum'>STEP 0{i + 1}</span>
+                    {stepIcon(p.icon)}
+                  </div>
+                  <h3>{p.title}</h3>
+                  <p>{p.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      <footer style={{ background: "#101720", color: "#E9EBEF" }}>
-        <div
-          className="wrap"
-          style={{ padding: "40px 20px", display: "flex", flexWrap: "wrap", gap: 24, justifyContent: "space-between", alignItems: "center" }}
-        >
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <Logo size={26} />
+        <OrderBuilder />
+
+        <SeedBrowser />
+
+        <section className='section'>
+          <div className='wrap'>
+            <div className='sectionHead'>
+              <p className='eyebrow'>The fine print</p>
+              <h2 className='h2'>What ships in every seed — and where we draw the line</h2>
+            </div>
+            <div className='grid2'>
+              <div className='panel'>
+                <h3>Ships with every seed</h3>
+                <ul className='checkList'>
+                  {SHIPS_WITH.map(item => <li key={item}><IconCheck />{item}</li>)}
+                </ul>
+              </div>
+              <div className='panel'>
+                <h3>Where we don’t claim magic</h3>
+                <ul className='honestList'>
+                  {HONESTY.map(item => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className='ctaBand'>
+          <div className='wrap ctaInner'>
             <div>
-              <div style={{ fontWeight: 700 }}>GripData Foundry</div>
-              <div style={{ fontSize: 13.5, color: "#B7BEC9" }}>Demonstration data, minted to spec.</div>
+              <h2 className='h2'>Start with a 250-seed pilot</h2>
+              <p className='sub'>One task family, two regions, first batch in three weeks. Measure generalization gain per seed before you scale the order.</p>
+            </div>
+            <button type='button' className='btn btnPrimary' data-cta onClick={() => scrollTo('configure')}>Configure your pilot <IconArrow /></button>
+          </div>
+        </section>
+      </main>
+
+      <footer className='foot'>
+        <div className='wrap footInner'>
+          <div className='brand'>
+            <Logo />
+            <div>
+              <div className='brandName'>GripData Foundry</div>
+              <div className='brandTag'>Demonstration data foundry for robot foundation models</div>
             </div>
           </div>
-          <div style={{ fontSize: 14, color: "#B7BEC9", maxWidth: 420 }}>
-            Built for VLA teams — LeRobot, Open X-Embodiment, and RDT-aligned delivery, with per-household
-            rights and consent on every seed.
-          </div>
+          <p className='footNote'>Interactive prototype · All seeds, prices, and metrics are illustrative mock data.</p>
         </div>
       </footer>
-
-      {openDemo && (
-        <div onClick={() => setOpenDemo(null)} style={overlay}>
-          <div
-            className="card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={openDemo.title}
-            style={{ maxWidth: 560, width: "100%", padding: 24, maxHeight: "90vh", overflowY: "auto" }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
-              <div>
-                <div className="eyebrow" style={{ fontSize: 11 }}>
-                  {openDemo.id} · {TASKS.find((x) => x.id === openDemo.task)?.name}
-                </div>
-                <h3 style={{ fontSize: 22, margin: "6px 0 0" }}>{openDemo.title}</h3>
-              </div>
-              <button
-                onClick={() => setOpenDemo(null)}
-                aria-label="Close demo details"
-                style={{ border: 0, background: "#F1EEE7", borderRadius: 10, width: 34, height: 34, cursor: "pointer", color: "#3D4654", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
-              >
-                <Close />
-              </button>
-            </div>
-
-            <div style={{ marginTop: 14 }}>
-              <TrajChart spark={openDemo.spark} />
-              <div style={{ fontSize: 13, color: "#5B6472", marginTop: 4 }}>
-                Wrist-pose trajectory (normalized) — gripper state recorded at 120 Hz
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 16 }}>
-              {[
-                ["Region", openDemo.region],
-                ["Collector", openDemo.collector],
-                ["Duration", `${Math.floor(openDemo.durationSec / 60)}m ${openDemo.durationSec % 60}s`],
-                ["Objects", String(openDemo.objects)],
-                ["Depth", openDemo.depth],
-                ["Gripper", openDemo.gripper],
-              ].map(([k, v]) => (
-                <div key={k} style={{ background: "#F6F5F1", borderRadius: 10, padding: "8px 10px" }}>
-                  <div style={{ fontSize: 12, color: "#5B6472", textTransform: "uppercase", letterSpacing: ".06em" }}>{k}</div>
-                  <div style={{ fontSize: 14.5, fontWeight: 600 }}>{v}</div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 16 }}>
-              <QualityBar q={openDemo.quality} />
-            </div>
-
-            <div className="mono" style={{ background: "#F6F5F1", borderRadius: 12, padding: 14, fontSize: 13, marginTop: 16, color: "#2D343F", overflowX: "auto" }}>
-              hand_eye: fx=617.2 fy=616.8 cx=318.4 cy=241.9 | depth_range: 0.10–3.20 m | base_frame:
-              gripper_tip | sync: hw-timestamped | license: commercial, revocable
-            </div>
-
-            <p style={{ fontSize: 14.5, color: "#5B6472", marginTop: 14 }}>{openDemo.note}</p>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-              {FORMATS.slice(0, 3).map((f) => (
-                <span key={f.id} className="chip">{f.name}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {quoteOpen && (
-        <div onClick={() => setQuoteOpen(false)} style={overlay}>
-          <div
-            className="card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Quote request"
-            style={{ maxWidth: 480, width: "100%", padding: 26 }}
-          >
-            <div className="eyebrow">Quote request · Q-2841</div>
-            <h3 style={{ fontSize: 22, margin: "8px 0 14px" }}>
-              {t.name} seeds — {tier.name} tier
-            </h3>
-            <Row k="Seed demonstrations" v={seeds.toLocaleString("en-US")} />
-            <Row k="Est. raw footage" v={`${hours.toFixed(0)} h`} />
-            <Row k="Households / regions" v={`~${tier.households} / ${tier.regions}`} />
-            <Row k="Collection window" v={`${days} days`} />
-            <Row
-              k="Delivery formats"
-              v={FORMATS.filter((f) => formats.includes(f.id)).map((f) => f.name).join(" · ") || "None selected"}
-            />
-            <div style={{ borderTop: "1px solid #E4E1D8", margin: "10px 0" }} />
-            <Row k="Total" v={money(price)} strong />
-            <p style={{ fontSize: 14, color: "#5B6472", marginTop: 12 }}>
-              A foundry data engineer will confirm collector allocation and the diversity SLA within one
-              business day.
-            </p>
-            <button className="btn btnPrimary" onClick={() => setQuoteOpen(false)} style={{ width: "100%", justifyContent: "center" }}>
-              Done
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
